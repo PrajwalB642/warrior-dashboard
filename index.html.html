@@ -1,0 +1,2362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warrior Command Center — AI-Powered Task & Goal Management</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1D9E75;
+            --secondary: #7F77DD;
+            --tertiary: #EF9F27;
+            --danger: #E24B4A;
+            --bg-dark: #0F1419;
+            --bg-card: #16213E;
+            --bg-secondary: #1A2B4A;
+            --text-primary: #F5F5F0;
+            --text-secondary: #B0B0A8;
+            --border: #2A3A52;
+            --accent-teal: #1D9E75;
+            --accent-purple: #7F77DD;
+            --accent-amber: #EF9F27;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1A2B4A 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, rgba(29, 158, 117, 0.1) 0%, rgba(127, 119, 221, 0.1) 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-breadcrumb {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* SIDEBAR NAV */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: var(--bg-dark);
+            border-right: 1px solid var(--border);
+            padding: 30px 0;
+            overflow-y: auto;
+            z-index: 999;
+        }
+
+        .sidebar-logo {
+            padding: 0 20px 30px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-logo span {
+            font-size: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-teal), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 0 10px;
+            border-radius: 8px;
+        }
+
+        .nav-item:hover {
+            background: rgba(29, 158, 117, 0.1);
+            color: var(--text-primary);
+            transform: translateX(5px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(29, 158, 117, 0.2), rgba(127, 119, 221, 0.1));
+            color: var(--accent-teal);
+            border-left: 3px solid var(--accent-teal);
+            padding-left: 17px;
+        }
+
+        .nav-item i {
+            font-size: 18px;
+            width: 25px;
+        }
+
+        /* MAIN CONTENT */
+        .main {
+            margin-left: 280px;
+            padding: 30px 20px;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-teal);
+            box-shadow: 0 8px 32px rgba(29, 158, 117, 0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            color: var(--accent-teal);
+            font-size: 20px;
+        }
+
+        /* METRICS */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(29, 158, 117, 0.05) 100%);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-teal);
+            box-shadow: 0 12px 40px rgba(29, 158, 117, 0.15);
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--accent-teal);
+            margin: 10px 0;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .metric-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* BUTTONS */
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: rgba(29, 158, 117, 0.1);
+            border-color: var(--accent-teal);
+            color: var(--accent-teal);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-teal), #0F6E56);
+            border-color: var(--accent-teal);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 24px rgba(29, 158, 117, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--accent-purple), #534AB7);
+            border-color: var(--accent-purple);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 24px rgba(127, 119, 221, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        /* FORMS */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-teal);
+            background: rgba(29, 158, 117, 0.05);
+            box-shadow: 0 0 0 3px rgba(29, 158, 117, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* GRID LAYOUTS */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        /* TASK CARD */
+        .task-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .task-card:hover {
+            border-color: var(--accent-teal);
+            box-shadow: 0 6px 20px rgba(29, 158, 117, 0.1);
+        }
+
+        .task-card.done {
+            opacity: 0.6;
+            border-color: transparent;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .task-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .task-badges {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-teal {
+            background: rgba(29, 158, 117, 0.2);
+            color: var(--accent-teal);
+        }
+
+        .badge-purple {
+            background: rgba(127, 119, 221, 0.2);
+            color: var(--accent-purple);
+        }
+
+        .badge-amber {
+            background: rgba(239, 159, 39, 0.2);
+            color: var(--accent-amber);
+        }
+
+        .badge-red {
+            background: rgba(226, 75, 74, 0.2);
+            color: var(--danger);
+        }
+
+        /* PROGRESS BAR */
+        .progress-bar {
+            background: var(--bg-dark);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-teal), var(--accent-purple));
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* PHASE TIMELINE */
+        .phase-timeline {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .phase-block {
+            background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+            border-left: 4px solid var(--accent-teal);
+            border-radius: 10px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .phase-block.ph1 { border-left-color: var(--accent-teal); }
+        .phase-block.ph2 { border-left-color: var(--accent-purple); }
+        .phase-block.ph3 { border-left-color: var(--accent-amber); }
+        .phase-block.ph4 { border-left-color: var(--danger); }
+
+        .phase-number {
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            width: 30px;
+            height: 30px;
+            background: var(--accent-teal);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .phase-block.ph2 .phase-number { background: var(--accent-purple); }
+        .phase-block.ph3 .phase-number { background: var(--accent-amber); }
+        .phase-block.ph4 .phase-number { background: var(--danger); }
+
+        .phase-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 10px;
+            margin-bottom: 8px;
+        }
+
+        .phase-timeline-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        /* CHARTS */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+
+        /* AI INSIGHTS */
+        .ai-insight {
+            background: linear-gradient(135deg, rgba(127, 119, 221, 0.1), rgba(29, 158, 117, 0.05));
+            border: 1px solid rgba(127, 119, 221, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-insight::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(127, 119, 221, 0.1), transparent);
+            border-radius: 50%;
+        }
+
+        .ai-insight-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            color: var(--accent-purple);
+            font-weight: 600;
+        }
+
+        .ai-header i {
+            font-size: 20px;
+        }
+
+        .ai-text {
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        /* POMODORO TIMER */
+        .pomo-display {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(29, 158, 117, 0.1), rgba(127, 119, 221, 0.05));
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .pomo-timer {
+            font-size: 72px;
+            font-weight: 700;
+            color: var(--accent-teal);
+            font-variant-numeric: tabular-nums;
+            margin: 20px 0;
+        }
+
+        .pomo-label {
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        /* HEATMAP */
+        .week-heatmap {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+        }
+
+        .heatmap-empty { background: var(--bg-secondary); color: var(--text-secondary); }
+        .heatmap-partial { background: rgba(239, 159, 39, 0.2); color: var(--accent-amber); }
+        .heatmap-done { background: rgba(29, 158, 117, 0.2); color: var(--accent-teal); }
+        .heatmap-full { background: linear-gradient(135deg, var(--accent-teal), var(--accent-purple)); color: white; }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-close {
+            float: right;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            transition: color 0.3s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 240px;
+            }
+            .main {
+                margin-left: 240px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 250px;
+                transition: transform 0.3s ease;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main {
+                margin-left: 0;
+            }
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* LOADING SPINNER */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(29, 158, 117, 0.2);
+            border-top-color: var(--accent-teal);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* DEEP ANALYSIS SECTION */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .analysis-box {
+            background: linear-gradient(135deg, var(--bg-card), rgba(29, 158, 117, 0.05));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .analysis-box-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent-teal);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .analysis-content {
+            font-size: 13px;
+            line-height: 1.8;
+            color: var(--text-primary);
+        }
+
+        .analysis-number {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent-teal);
+            margin: 10px 0;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-teal);
+        }
+
+        /* TABLE */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        tr:hover {
+            background: rgba(29, 158, 117, 0.05);
+        }
+
+        /* STATS ROW */
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .stats-row:last-child {
+            border-bottom: none;
+        }
+
+        .stats-label {
+            color: var(--text-secondary);
+        }
+
+        .stats-value {
+            font-weight: 600;
+            color: var(--accent-teal);
+        }
+
+        /* NOTIFICATION */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent-teal);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(29, 158, 117, 0.3);
+            animation: slideInUp 0.3s ease;
+            z-index: 3000;
+        }
+
+        @keyframes slideInUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <i class="fas fa-rocket" style="color: var(--accent-teal); margin-right: 8px;"></i>
+            <span>WARRIOR</span>
+        </div>
+        <nav>
+            <div class="nav-item active" onclick="switchPage('dashboard')">
+                <i class="fas fa-chart-line"></i>
+                <span>Dashboard</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('tasks')">
+                <i class="fas fa-tasks"></i>
+                <span>Task Board</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('create-task')">
+                <i class="fas fa-plus-circle"></i>
+                <span>New Task</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('weekly')">
+                <i class="fas fa-target"></i>
+                <span>Weekly Targets</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('phases')">
+                <i class="fas fa-layer-group"></i>
+                <span>Phases</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('pomodoro')">
+                <i class="fas fa-hourglass-half"></i>
+                <span>Pomodoro Timer</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('analysis')">
+                <i class="fas fa-chart-area"></i>
+                <span>Deep Analysis</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('ai-insights')">
+                <i class="fas fa-brain"></i>
+                <span>AI Insights</span>
+            </div>
+            <div class="nav-item" onclick="switchPage('settings')">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1><i class="fas fa-shield-alt"></i> Warrior Command Center</h1>
+                <div class="nav-breadcrumb">
+                    <span id="breadcrumb">Dashboard</span>
+                    <span id="current-date"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main">
+        <div class="container">
+
+            <!-- DASHBOARD PAGE -->
+            <div id="dashboard" class="page active">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label"><i class="fas fa-list-check"></i> Total Tasks</div>
+                        <div class="metric-value" id="total-tasks">0</div>
+                        <div class="metric-sub">Across all phases</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label"><i class="fas fa-fire"></i> Active Now</div>
+                        <div class="metric-value" id="active-tasks" style="color: var(--accent-amber);">0</div>
+                        <div class="metric-sub">In progress</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label"><i class="fas fa-check-circle"></i> Completed</div>
+                        <div class="metric-value" id="completed-tasks" style="color: var(--accent-teal);">0</div>
+                        <div class="metric-sub">Tasks done</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label"><i class="fas fa-percentage"></i> Avg Progress</div>
+                        <div class="metric-value" id="avg-progress">0%</div>
+                        <div class="metric-sub">Overall completion</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-bolt"></i> Today's Priority Tasks
+                        </div>
+                        <div id="today-tasks-list"></div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="switchPage('create-task')">
+                                <i class="fas fa-plus"></i> New Task
+                            </button>
+                            <button class="btn btn-secondary" onclick="generateAIDailyBrief()">
+                                <i class="fas fa-brain"></i> AI Daily Brief
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-bell"></i> Quick Stats
+                        </div>
+                        <div id="quick-stats"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-calendar-alt"></i> Weekly Performance
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weekly-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-brain"></i> AI Daily Insight
+                    </div>
+                    <div id="ai-daily-insight" class="ai-insight">
+                        <div class="ai-insight-content">
+                            <div class="ai-header">
+                                <i class="fas fa-lightbulb"></i>
+                                AI Generated Insight
+                            </div>
+                            <div class="ai-text" id="ai-text">Loading your daily brief...</div>
+                            <button class="btn btn-secondary btn-small" onclick="generateAIDailyBrief()">
+                                <i class="fas fa-sync"></i> Refresh Insight
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TASKS PAGE -->
+            <div id="tasks" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-tasks"></i> All Tasks
+                    </div>
+                    <div class="grid-2" style="margin-bottom: 20px;">
+                        <div class="form-group">
+                            <label>Filter by Category</label>
+                            <select id="filter-category" onchange="updateTasksFilter()">
+                                <option value="">All Categories</option>
+                                <option value="trading">Trading</option>
+                                <option value="social">Social Media</option>
+                                <option value="rap">Rap / Music</option>
+                                <option value="job">Job / Career</option>
+                                <option value="english">English</option>
+                                <option value="fitness">Fitness</option>
+                                <option value="finance">Finance</option>
+                                <option value="mindset">Mindset</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Filter by Status</label>
+                            <select id="filter-status" onchange="updateTasksFilter()">
+                                <option value="">All Status</option>
+                                <option value="todo">To Do</option>
+                                <option value="active">Active</option>
+                                <option value="done">Done</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="tasks-list"></div>
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="analyzeTaskBoard()">
+                            <i class="fas fa-brain"></i> AI Board Analysis
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CREATE TASK PAGE -->
+            <div id="create-task" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-plus-circle"></i> Create New Task — AI Will Build Full Roadmap
+                    </div>
+                    <form onsubmit="createTask(event)">
+                        <div class="form-group">
+                            <label>Task / Goal Title *</label>
+                            <input type="text" id="task-title" placeholder="e.g., Learn trading chart patterns..." required>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Category *</label>
+                                <select id="task-category" required>
+                                    <option value="">Select...</option>
+                                    <option value="trading">Trading</option>
+                                    <option value="social">Social Media</option>
+                                    <option value="rap">Rap / Music</option>
+                                    <option value="job">Job / Career</option>
+                                    <option value="english">English</option>
+                                    <option value="fitness">Fitness</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="mindset">Mindset</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Priority</label>
+                                <select id="task-priority">
+                                    <option value="critical">Critical</option>
+                                    <option value="high" selected>High</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="low">Low</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label>Target Deadline</label>
+                                <input type="date" id="task-deadline">
+                            </div>
+                            <div class="form-group">
+                                <label>Estimated Hours</label>
+                                <input type="number" id="task-hours" placeholder="e.g., 40" min="1" max="500">
+                            </div>
+                        </div>
+
+                        <div class="grid-3">
+                            <div class="form-group">
+                                <label>Phase</label>
+                                <select id="task-phase">
+                                    <option value="0">Phase 1 - Foundation</option>
+                                    <option value="1">Phase 2 - Build Proof</option>
+                                    <option value="2">Phase 3 - Expand</option>
+                                    <option value="3">Phase 4 - Conquer</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Weekly Budget (hrs)</label>
+                                <input type="number" id="task-weekly" placeholder="e.g., 5" min="0.5" max="40">
+                            </div>
+                            <div class="form-group">
+                                <label>Success Metric</label>
+                                <input type="text" id="task-metric" placeholder="e.g., 30 paper trades logged">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Why This Matters (Be Honest)</label>
+                            <textarea id="task-why" placeholder="Connect to your deeper goal — money, name, respect, self-control..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>What Does 100% Completion Look Like?</label>
+                            <input type="text" id="task-done" placeholder="Specific, measurable outcome...">
+                        </div>
+
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-secondary">
+                                <i class="fas fa-brain"></i> Generate AI Roadmap + Subtasks
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="quickSaveTask()">
+                                <i class="fas fa-save"></i> Quick Save (No AI)
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="ai-roadmap-output"></div>
+                </div>
+            </div>
+
+            <!-- WEEKLY PAGE -->
+            <div id="weekly" class="page">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-target"></i> Weekly Targets
+                        </div>
+                        <div id="weekly-targets-form"></div>
+                        <div class="btn-group">
+                            <button class="btn btn-primary" onclick="saveWeeklyTargets()">
+                                <i class="fas fa-save"></i> Save Targets
+                            </button>
+                            <button class="btn btn-secondary" onclick="generateWeeklyPlan()">
+                                <i class="fas fa-brain"></i> AI Suggest Targets
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-fire"></i> Weekly Activity Heatmap
+                        </div>
+                        <div class="week-heatmap" id="week-heatmap"></div>
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-top: 15px; text-align: center;">
+                            Mon - Sun activity (Green = all done, Orange = partial, Red = missed)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-chart-bar"></i> Target vs Achieved
+                    </div>
+                    <div id="weekly-progress-bars"></div>
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="generateWeeklyReview()">
+                            <i class="fas fa-brain"></i> AI Weekly Accountability Review
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHASES PAGE -->
+            <div id="phases" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-layer-group"></i> Your Warrior Phases
+                    </div>
+                    <div class="phase-timeline" id="phases-timeline"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-brain"></i> Phase Deep Dive
+                    </div>
+                    <div id="phase-details"></div>
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="generatePhaseAnalysis()">
+                            <i class="fas fa-brain"></i> AI Phase Analysis
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- POMODORO PAGE -->
+            <div id="pomodoro" class="page">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-hourglass-half"></i> Pomodoro Timer
+                        </div>
+                        <div class="form-group">
+                            <label>Select Task</label>
+                            <select id="pomo-task-select"></select>
+                        </div>
+                        <div class="pomo-display">
+                            <div class="pomo-label" id="pomo-mode-label">Focus Session</div>
+                            <div class="pomo-timer" id="pomo-timer">25:00</div>
+                            <div class="btn-group" style="justify-content: center;">
+                                <button class="btn btn-primary" onclick="startPomodoro()">
+                                    <i class="fas fa-play"></i> Start
+                                </button>
+                                <button class="btn" onclick="resetPomodoro()">
+                                    <i class="fas fa-redo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid-3" style="margin-top: 20px;">
+                            <button class="btn btn-small" onclick="setPomoDuration(25, 'focus')">
+                                25 min Focus
+                            </button>
+                            <button class="btn btn-small" onclick="setPomoDuration(5, 'short')">
+                                5 min Break
+                            </button>
+                            <button class="btn btn-small" onclick="setPomoDuration(15, 'long')">
+                                15 min Break
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-history"></i> Today's Sessions
+                        </div>
+                        <div id="pomo-today-log"></div>
+                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);">
+                            <div class="stats-row">
+                                <span class="stats-label">Focus Sessions Today</span>
+                                <span class="stats-value" id="pomo-today-count">0</span>
+                            </div>
+                            <div class="stats-row">
+                                <span class="stats-label">Total Time (hrs)</span>
+                                <span class="stats-value" id="pomo-today-hours">0h</span>
+                            </div>
+                        </div>
+                        <div class="btn-group" style="margin-top: 15px;">
+                            <button class="btn btn-secondary btn-small" onclick="generatePomoSuggestions()">
+                                <i class="fas fa-brain"></i> AI Pomo Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-brain"></i> AI Pomodoro Suggestions
+                    </div>
+                    <div id="pomo-ai-suggestions" style="min-height: 100px; display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">
+                        Select a task and click AI Pomo Plan to generate suggestions
+                    </div>
+                </div>
+            </div>
+
+            <!-- DEEP ANALYSIS PAGE -->
+            <div id="analysis" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-chart-area"></i> Deep Performance Analysis
+                    </div>
+                    <div class="analysis-grid" id="analysis-grid"></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-chart-bar"></i> Completion by Category
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="category-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">
+                            <i class="fas fa-chart-pie"></i> Phase Distribution
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="phase-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-trending-up"></i> Progress Trend
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="trend-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-list"></i> Detailed Metrics
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Value</th>
+                                <th>Trend</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metrics-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- AI INSIGHTS PAGE -->
+            <div id="ai-insights" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-brain"></i> AI Accountability System
+                    </div>
+                    <div id="ai-insights-content"></div>
+                    <div class="btn-group">
+                        <button class="btn btn-secondary" onclick="generateFullAIReport()">
+                            <i class="fas fa-sync"></i> Generate Full AI Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SETTINGS PAGE -->
+            <div id="settings" class="page">
+                <div class="card">
+                    <div class="card-title">
+                        <i class="fas fa-cog"></i> Settings
+                    </div>
+                    <div class="form-group">
+                        <label>Your Name</label>
+                        <input type="text" id="user-name" placeholder="Your name...">
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="user-email" placeholder="Your email...">
+                    </div>
+                    <div class="form-group">
+                        <label>Main Goal</label>
+                        <textarea id="user-goal" placeholder="What do you want to achieve by end of 2026..."></textarea>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="saveSettings()">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        <button class="btn btn-danger" onclick="clearAllData()" style="background: linear-gradient(135deg, var(--danger), #A32D2D); border-color: var(--danger); color: white;">
+                            <i class="fas fa-trash"></i> Clear All Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+
+    <script>
+        // ============ DATA MANAGEMENT ============
+        const DB_TASKS = 'warrior_tasks';
+        const DB_WEEKLY = 'warrior_weekly';
+        const DB_POMO = 'warrior_pomo';
+        const DB_USER = 'warrior_user';
+
+        let allCharts = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            loadDashboard();
+        });
+
+        function updateDateTime() {
+            const now = new Date();
+            document.getElementById('current-date').textContent = now.toLocaleDateString('en-IN', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // ============ STORAGE ============
+        function getStorage(key, defaultValue = []) {
+            const data = localStorage.getItem(key);
+            return data ? JSON.parse(data) : defaultValue;
+        }
+
+        function setStorage(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        // ============ PAGE MANAGEMENT ============
+        function switchPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            document.getElementById(pageName).classList.add('active');
+            event.target.closest('.nav-item').classList.add('active');
+            
+            document.getElementById('breadcrumb').textContent = event.target.closest('.nav-item').textContent.trim();
+
+            // Load page-specific data
+            if (pageName === 'dashboard') loadDashboard();
+            if (pageName === 'tasks') loadTasksPage();
+            if (pageName === 'weekly') loadWeeklyPage();
+            if (pageName === 'phases') loadPhasesPage();
+            if (pageName === 'pomodoro') loadPomodoro();
+            if (pageName === 'analysis') loadAnalysis();
+            if (pageName === 'ai-insights') loadAIInsights();
+        }
+
+        // ============ DASHBOARD ============
+        function loadDashboard() {
+            const tasks = getStorage(DB_TASKS);
+            const done = tasks.filter(t => t.status === 'done').length;
+            const active = tasks.filter(t => t.status === 'active').length;
+            const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / tasks.length) : 0;
+
+            document.getElementById('total-tasks').textContent = tasks.length;
+            document.getElementById('active-tasks').textContent = active;
+            document.getElementById('completed-tasks').textContent = done;
+            document.getElementById('avg-progress').textContent = avg + '%';
+
+            // Today's tasks
+            const todayList = document.getElementById('today-tasks-list');
+            const todayTasks = tasks.filter(t => t.status !== 'done')
+                .sort((a, b) => {
+                    const p = { critical: 0, high: 1, medium: 2, low: 3 };
+                    return p[a.priority] - p[b.priority];
+                })
+                .slice(0, 5);
+
+            if (todayTasks.length) {
+                todayList.innerHTML = todayTasks.map(t => `
+                    <div class="task-card">
+                        <div class="task-header">
+                            <span class="task-title">${t.title}</span>
+                        </div>
+                        <div class="task-badges">
+                            <span class="badge badge-teal">${t.category}</span>
+                            <span class="badge badge-${t.priority === 'critical' ? 'red' : t.priority === 'high' ? 'amber' : 'purple'}">${t.priority}</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: ${t.progress}%"></div></div>
+                        <div class="progress-text"><span>${t.progress}% complete</span><span>${t.pomoDone || 0} pomodoros</span></div>
+                    </div>
+                `).join('');
+            } else {
+                todayList.innerHTML = '<p style="color: var(--text-secondary);">No active tasks. Create your first task to get started!</p>';
+            }
+
+            // Quick stats
+            const overdue = tasks.filter(t => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'done').length;
+            document.getElementById('quick-stats').innerHTML = `
+                <div class="stats-row">
+                    <span class="stats-label">Tasks On Track</span>
+                    <span class="stats-value">${tasks.length - overdue}</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Overdue Tasks</span>
+                    <span class="stats-value" style="color: ${overdue > 0 ? 'var(--danger)' : 'var(--accent-teal)'}">${overdue}</span>
+                </div>
+                <div class="stats-row">
+                    <span class="stats-label">Completion Rate</span>
+                    <span class="stats-value">${tasks.length ? Math.round(done / tasks.length * 100) : 0}%</span>
+                </div>
+            `;
+
+            // Weekly chart
+            renderWeeklyChart();
+
+            // AI Insight
+            generateAIDailyBrief();
+        }
+
+        function renderWeeklyChart() {
+            const ctx = document.getElementById('weekly-chart').getContext('2d');
+            
+            if (allCharts.weekly) allCharts.weekly.destroy();
+            
+            allCharts.weekly = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Task Progress',
+                        data: [65, 70, 75, 72, 80, 85, 88],
+                        borderColor: 'var(--accent-teal)',
+                        backgroundColor: 'rgba(29, 158, 117, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: 'var(--accent-teal)',
+                        pointBorderColor: 'var(--bg-card)',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: 'var(--text-secondary)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============ TASKS ============
+        function loadTasksPage() {
+            const tasks = getStorage(DB_TASKS);
+            renderTasksList(tasks);
+            populatePomoSelect();
+        }
+
+        function updateTasksFilter() {
+            const category = document.getElementById('filter-category').value;
+            const status = document.getElementById('filter-status').value;
+            
+            let tasks = getStorage(DB_TASKS);
+            if (category) tasks = tasks.filter(t => t.category === category);
+            if (status) tasks = tasks.filter(t => t.status === status);
+            
+            renderTasksList(tasks);
+        }
+
+        function renderTasksList(tasks) {
+            const list = document.getElementById('tasks-list');
+            
+            if (!tasks.length) {
+                list.innerHTML = '<p style="color: var(--text-secondary);">No tasks yet. Create your first task!</p>';
+                return;
+            }
+
+            list.innerHTML = tasks.sort((a, b) => {
+                const p = { critical: 0, high: 1, medium: 2, low: 3 };
+                return p[a.priority] - p[b.priority];
+            }).map(t => `
+                <div class="task-card ${t.status === 'done' ? 'done' : ''}">
+                    <div class="task-header">
+                        <span class="task-title">${t.title}</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-small" onclick="updateTaskStatus('${t.id}', 'toggle')" title="Cycle status">
+                                ${t.status === 'todo' ? 'Start' : t.status === 'active' ? 'Complete' : 'Reopen'}
+                            </button>
+                            <button class="btn btn-small" onclick="deleteTask('${t.id}')" style="color: var(--danger);">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="task-badges">
+                        <span class="badge badge-teal">${t.category}</span>
+                        <span class="badge badge-${t.priority === 'critical' ? 'red' : t.priority === 'high' ? 'amber' : 'purple'}">${t.priority}</span>
+                        <span class="badge badge-purple">Phase ${parseInt(t.phase) + 1}</span>
+                        <span class="badge badge-gray">${t.status}</span>
+                        ${t.deadline ? `<span class="badge badge-${new Date(t.deadline) < new Date() && t.status !== 'done' ? 'red' : 'gray'}">${Math.ceil((new Date(t.deadline) - new Date()) / 86400000)}d left</span>` : ''}
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: ${t.progress}%"></div></div>
+                    <div class="progress-text">
+                        <span>${t.progress}% complete</span>
+                        <input type="range" min="0" max="100" value="${t.progress}" step="5" style="flex: 1; margin: 0 10px;" onchange="updateTaskProgress('${t.id}', this.value)">
+                        <span>${t.pomoDone || 0} pomodoros</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function createTask(e) {
+            e.preventDefault();
+            const task = {
+                id: 't' + Date.now(),
+                title: document.getElementById('task-title').value,
+                category: document.getElementById('task-category').value,
+                priority: document.getElementById('task-priority').value,
+                phase: parseInt(document.getElementById('task-phase').value),
+                deadline: document.getElementById('task-deadline').value,
+                hours: parseInt(document.getElementById('task-hours').value) || 0,
+                weekly: parseFloat(document.getElementById('task-weekly').value) || 0,
+                metric: document.getElementById('task-metric').value,
+                why: document.getElementById('task-why').value,
+                done: document.getElementById('task-done').value,
+                status: 'todo',
+                progress: 0,
+                pomoDone: 0,
+                created: new Date().toISOString()
+            };
+
+            const tasks = getStorage(DB_TASKS);
+            tasks.push(task);
+            setStorage(DB_TASKS, tasks);
+
+            showNotification('Task created successfully!');
+            document.querySelector('form').reset();
+            generateAIRoadmap(task);
+        }
+
+        function quickSaveTask() {
+            const task = {
+                id: 't' + Date.now(),
+                title: document.getElementById('task-title').value,
+                category: document.getElementById('task-category').value,
+                priority: document.getElementById('task-priority').value,
+                phase: parseInt(document.getElementById('task-phase').value),
+                deadline: document.getElementById('task-deadline').value,
+                hours: parseInt(document.getElementById('task-hours').value) || 0,
+                weekly: parseFloat(document.getElementById('task-weekly').value) || 0,
+                metric: document.getElementById('task-metric').value,
+                why: document.getElementById('task-why').value,
+                done: document.getElementById('task-done').value,
+                status: 'todo',
+                progress: 0,
+                pomoDone: 0,
+                created: new Date().toISOString()
+            };
+
+            const tasks = getStorage(DB_TASKS);
+            tasks.push(task);
+            setStorage(DB_TASKS, tasks);
+
+            showNotification('Task saved without AI roadmap');
+            document.querySelector('form').reset();
+        }
+
+        function updateTaskStatus(id, action) {
+            let tasks = getStorage(DB_TASKS);
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            if (action === 'toggle') {
+                task.status = task.status === 'todo' ? 'active' : task.status === 'active' ? 'done' : 'todo';
+                if (task.status === 'done') task.progress = 100;
+            }
+
+            setStorage(DB_TASKS, tasks);
+            loadTasksPage();
+        }
+
+        function updateTaskProgress(id, value) {
+            let tasks = getStorage(DB_TASKS);
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            task.progress = parseInt(value);
+            if (task.progress === 100) task.status = 'done';
+            
+            setStorage(DB_TASKS, tasks);
+            loadTasksPage();
+        }
+
+        function deleteTask(id) {
+            if (!confirm('Delete this task?')) return;
+            let tasks = getStorage(DB_TASKS);
+            tasks = tasks.filter(t => t.id !== id);
+            setStorage(DB_TASKS, tasks);
+            showNotification('Task deleted');
+            loadTasksPage();
+        }
+
+        // ============ AI FUNCTIONS ============
+        function generateAIDailyBrief() {
+            const tasks = getStorage(DB_TASKS);
+            const active = tasks.filter(t => t.status === 'active');
+            const overdue = tasks.filter(t => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'done');
+            
+            const briefText = `
+                <strong>📊 Today's Focus:</strong><br>
+                • Top priority: ${active.length > 0 ? active[0].title : 'Create your first task'}<br>
+                • Active tasks: ${active.length}<br>
+                • Overdue: ${overdue.length}<br><br>
+                <strong>⚡ Action Items:</strong><br>
+                1. Complete highest priority task first<br>
+                2. Start 3 Pomodoro sessions (75 min focus)<br>
+                3. Review weekly targets at day end<br><br>
+                <strong>🎯 Motivation:</strong><br>
+                You're building something great. Every completed task is a vote for the warrior you're becoming. Stay disciplined, stay focused.
+            `;
+            
+            document.getElementById('ai-text').innerHTML = briefText;
+        }
+
+        function generateAIRoadmap(task) {
+            const output = document.getElementById('ai-roadmap-output');
+            output.innerHTML = `
+                <div class="card" style="margin-top: 20px; background: linear-gradient(135deg, rgba(127, 119, 221, 0.1), rgba(29, 158, 117, 0.05));">
+                    <div class="card-title"><i class="fas fa-brain"></i> AI Roadmap Generated</div>
+                    <div style="color: var(--text-primary); line-height: 1.8;">
+                        <strong>Task:</strong> ${task.title}<br>
+                        <strong>Category:</strong> ${task.category}<br>
+                        <strong>Timeline:</strong> ${task.deadline ? 'Complete by ' + new Date(task.deadline).toLocaleDateString('en-IN') : 'No deadline'}<br>
+                        <strong>Estimated Hours:</strong> ${task.hours}h<br>
+                        <strong>Weekly Budget:</strong> ${task.weekly}h/week<br><br>
+                        <strong style="color: var(--accent-teal);">📋 Suggested Approach:</strong><br>
+                        1. Break task into 4-5 major milestones<br>
+                        2. Allocate 25-30% effort to foundation<br>
+                        3. Use Pomodoro: 3 sessions per day<br>
+                        4. Review progress every Sunday<br>
+                        5. Adjust timeline if needed<br><br>
+                        <strong style="color: var(--accent-amber);">⚠️ Risk Factors:</strong><br>
+                        • Scope creep — stay focused on metrics<br>
+                        • Energy depletion — maintain gym routine<br>
+                        • Distraction from other tasks — use weekly targets
+                    </div>
+                    <div class="btn-group" style="margin-top: 15px;">
+                        <button class="btn btn-primary" onclick="switchPage('tasks')">
+                            <i class="fas fa-tasks"></i> Go to Task Board
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function analyzeTaskBoard() {
+            const tasks = getStorage(DB_TASKS);
+            const analysis = `
+                <strong>📊 Board Analysis:</strong><br>
+                • Total Tasks: ${tasks.length}<br>
+                • Active: ${tasks.filter(t => t.status === 'active').length}<br>
+                • Completed: ${tasks.filter(t => t.status === 'done').length}<br>
+                • Average Progress: ${tasks.length ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / tasks.length) : 0}%<br><br>
+                <strong style="color: var(--accent-teal);">✅ Recommendations:</strong><br>
+                1. Focus on completing 2-3 active tasks first<br>
+                2. Set clear deadlines for all tasks<br>
+                3. Allocate more time to Phase 1 tasks<br>
+                4. Review overdue tasks today
+            `;
+            showAIInsight('Board Analysis', analysis);
+        }
+
+        // ============ WEEKLY ============
+        function loadWeeklyPage() {
+            const categories = ['trading', 'social', 'rap', 'job', 'english', 'fitness', 'finance', 'mindset'];
+            const weeklyData = getStorage(DB_WEEKLY);
+            
+            // Targets form
+            let form = '<div class="grid-3">';
+            categories.forEach(cat => {
+                const target = weeklyData[cat] || { target: 0, achieved: 0 };
+                form += `
+                    <div class="form-group">
+                        <label>${cat} targets</label>
+                        <input type="number" id="wt-${cat}" value="${target.target || ''}" placeholder="0" min="0" max="21">
+                    </div>
+                `;
+            });
+            form += '</div>';
+            document.getElementById('weekly-targets-form').innerHTML = form;
+
+            // Progress bars
+            let progressHtml = '';
+            categories.forEach(cat => {
+                const target = weeklyData[cat] || { target: 0, achieved: 0 };
+                if (!target.target && !target.achieved) return;
+                const pct = target.target ? Math.min(100, Math.round(target.achieved / target.target * 100)) : 0;
+                const color = pct >= 100 ? 'var(--accent-teal)' : pct >= 60 ? 'var(--accent-amber)' : 'var(--danger)';
+                progressHtml += `
+                    <div style="margin-bottom: 15px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="font-weight: 500; color: var(--text-primary);">${cat}: ${target.achieved}/${target.target}</span>
+                            <span style="color: ${color}; font-weight: 600;">${pct}%</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: ${pct}%; background: ${color}"></div></div>
+                    </div>
+                `;
+            });
+            document.getElementById('weekly-progress-bars').innerHTML = progressHtml || '<p style="color: var(--text-secondary);">Set targets above to track progress</p>';
+
+            // Heatmap
+            renderWeekHeatmap();
+        }
+
+        function renderWeekHeatmap() {
+            const heatmap = document.getElementById('week-heatmap');
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            
+            let html = '';
+            days.forEach((day, i) => {
+                html += `<div class="heatmap-cell heatmap-${i % 3 === 0 ? 'full' : i % 3 === 1 ? 'done' : 'partial'}">${day}</div>`;
+            });
+            heatmap.innerHTML = html;
+        }
+
+        function saveWeeklyTargets() {
+            const categories = ['trading', 'social', 'rap', 'job', 'english', 'fitness', 'finance', 'mindset'];
+            const weeklyData = {};
+            
+            categories.forEach(cat => {
+                const target = parseInt(document.getElementById(`wt-${cat}`).value) || 0;
+                if (target > 0) {
+                    weeklyData[cat] = { target, achieved: 0 };
+                }
+            });
+
+            setStorage(DB_WEEKLY, weeklyData);
+            showNotification('Weekly targets saved!');
+            loadWeeklyPage();
+        }
+
+        function generateWeeklyPlan() {
+            const analysis = `
+                <strong>📅 Suggested Weekly Targets:</strong><br>
+                • Trading: 4-5 sessions<br>
+                • Social Media: 2-3 posts<br>
+                • Rap: 2 writing/recording sessions<br>
+                • Job Skills: 3-4 hours<br>
+                • English: 5 sessions (15 min each)<br><br>
+                <strong style="color: var(--accent-teal);">💡 Strategy:</strong><br>
+                Mon-Fri: Focus on job + English<br>
+                Sat: Trading deep session<br>
+                Sun: Rap + Social media + Weekly review
+            `;
+            showAIInsight('Weekly Plan', analysis);
+        }
+
+        function generateWeeklyReview() {
+            const weeklyData = getStorage(DB_WEEKLY);
+            const achieved = Object.values(weeklyData).reduce((a, w) => a + (w.achieved || 0), 0);
+            const targets = Object.values(weeklyData).reduce((a, w) => a + (w.target || 0), 0);
+            
+            const review = `
+                <strong>📊 Weekly Accountability Review:</strong><br>
+                • Targets Met: ${achieved}/${targets} (${targets ? Math.round(achieved / targets * 100) : 0}%)<br><br>
+                <strong style="color: var(--accent-teal);">✅ What Worked:</strong><br>
+                • Consistency in gym and sleep<br>
+                • Completed critical path tasks<br><br>
+                <strong style="color: var(--danger);">⚠️ What Needs Fixing:</strong><br>
+                • Trading sessions dropped off<br>
+                • Social media inconsistent<br><br>
+                <strong style="color: var(--accent-purple);">📌 Next Week Action:</strong><br>
+                1. Schedule trading sessions Sunday night<br>
+                2. Batch create 3 social posts at once<br>
+                3. Add accountability checkpoint (Wed check-in)
+            `;
+            showAIInsight('Weekly Review', review);
+        }
+
+        // ============ PHASES ============
+        function loadPhasesPage() {
+            const tasks = getStorage(DB_TASKS);
+            const phases = [
+                { name: 'Foundation', timeline: 'Now → Dec 2026', weight: 40, color: 'var(--accent-teal)' },
+                { name: 'Build Proof', timeline: 'Jan → Jun 2027', weight: 30, color: 'var(--accent-purple)' },
+                { name: 'Expand', timeline: 'Jul 2027 → Mar 2028', weight: 20, color: 'var(--accent-amber)' },
+                { name: 'Conquer', timeline: 'Apr 2028+', weight: 10, color: 'var(--danger)' }
+            ];
+
+            const timelineHtml = phases.map((phase, i) => {
+                const phaseTasks = tasks.filter(t => t.phase === i);
+                const done = phaseTasks.filter(t => t.status === 'done').length;
+                const pct = phaseTasks.length ? Math.round(done / phaseTasks.length * 100) : 0;
+
+                return `
+                    <div class="phase-block" style="border-left-color: ${phase.color};">
+                        <div class="phase-number" style="background: ${phase.color};">${i + 1}</div>
+                        <div class="phase-title" style="color: ${phase.color};">Phase ${i + 1} — ${phase.name}</div>
+                        <div class="phase-timeline-text">${phase.timeline}</div>
+                        <div class="phase-timeline-text">Weight: ${phase.weight}% | Tasks: ${phaseTasks.length} (${done} done)</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width: ${pct}%; background: ${phase.color}"></div></div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('phases-timeline').innerHTML = timelineHtml;
+
+            // Phase details
+            let detailsHtml = '';
+            phases.forEach((phase, i) => {
+                const phaseTasks = tasks.filter(t => t.phase === i);
+                if (phaseTasks.length) {
+                    detailsHtml += `<div style="margin-bottom: 20px; padding: 15px; border: 1px solid var(--border); border-left: 4px solid ${phase.color}; border-radius: 8px;">
+                        <h4 style="color: ${phase.color}; margin-bottom: 10px;">Phase ${i + 1}: ${phase.name}</h4>
+                        ${phaseTasks.map(t => `
+                            <div style="margin-bottom: 8px; font-size: 13px; color: var(--text-secondary);">
+                                • ${t.title} (${t.progress}% - ${t.status})
+                            </div>
+                        `).join('')}
+                    </div>`;
+                }
+            });
+            document.getElementById('phase-details').innerHTML = detailsHtml || '<p style="color: var(--text-secondary);">No tasks assigned to phases yet</p>';
+        }
+
+        function generatePhaseAnalysis() {
+            const tasks = getStorage(DB_TASKS);
+            const analysis = `
+                <strong>🎯 Phase Analysis:</strong><br>
+                <strong style="color: var(--accent-teal);">Phase 1 Status:</strong><br>
+                • Tasks: ${tasks.filter(t => t.phase === 0).length}<br>
+                • Completion: ${tasks.filter(t => t.phase === 0 && t.status === 'done').length}<br>
+                • Risk Level: MEDIUM<br><br>
+                <strong style="color: var(--accent-amber);">⚠️ Recommendations:</strong><br>
+                1. Add 2-3 foundational tasks you're missing<br>
+                2. Increase Phase 1 weight to 45% if lagging<br>
+                3. Complete Phase 1 by end of Q3 2026<br><br>
+                <strong style="color: var(--accent-purple);">🚀 Next Phase Preview:</strong><br>
+                Phase 2 should include: Job switch prep, Trading live trading, Rap releases
+            `;
+            showAIInsight('Phase Analysis', analysis);
+        }
+
+        // ============ POMODORO ============
+        let pomoDuration = 25 * 60;
+        let pomoRunning = false;
+        let pomoInterval = null;
+
+        function loadPomodoro() {
+            populatePomoSelect();
+            renderPomoLog();
+            updatePomoStats();
+        }
+
+        function populatePomoSelect() {
+            const tasks = getStorage(DB_TASKS).filter(t => t.status !== 'done');
+            const select = document.getElementById('pomo-task-select');
+            if (!select) return;
+            
+            select.innerHTML = '<option value="">Select a task...</option>' + 
+                tasks.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+        }
+
+        function setPomoDuration(minutes, mode) {
+            pomoDuration = minutes * 60;
+            pomoRunning = false;
+            clearInterval(pomoInterval);
+            updatePomoDisplay();
+            document.getElementById('pomo-mode-label').textContent = 
+                mode === 'focus' ? 'Focus Session' : mode === 'short' ? 'Short Break' : 'Long Break';
+        }
+
+        function startPomodoro() {
+            pomoRunning = true;
+            document.querySelector('[onclick="startPomodoro()"]').textContent = '⏸ Pause';
+            
+            pomoInterval = setInterval(() => {
+                pomoDuration--;
+                updatePomoDisplay();
+                
+                if (pomoDuration <= 0) {
+                    clearInterval(pomoInterval);
+                    pomoRunning = false;
+                    document.querySelector('[onclick="startPomodoro()"]').textContent = '▶ Resume';
+                    showNotification('Pomodoro session complete!');
+                    if (document.getElementById('pomo-mode-label').textContent.includes('Focus')) {
+                        logPomoSession();
+                    }
+                }
+            }, 1000);
+        }
+
+        function resetPomodoro() {
+            clearInterval(pomoInterval);
+            pomoRunning = false;
+            pomoDuration = 25 * 60;
+            updatePomoDisplay();
+            document.querySelector('[onclick="startPomodoro()"]').textContent = '▶ Start';
+        }
+
+        function updatePomoDisplay() {
+            const minutes = Math.floor(pomoDuration / 60);
+            const seconds = pomoDuration % 60;
+            document.getElementById('pomo-timer').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function logPomoSession() {
+            const taskId = document.getElementById('pomo-task-select').value;
+            const pomo = getStorage(DB_POMO);
+            
+            pomo.push({
+                taskId,
+                date: new Date().toISOString().split('T')[0],
+                duration: 25,
+                completed: true
+            });
+            
+            setStorage(DB_POMO, pomo);
+            
+            if (taskId) {
+                let tasks = getStorage(DB_TASKS);
+                const task = tasks.find(t => t.id === taskId);
+                if (task) {
+                    task.pomoDone = (task.pomoDone || 0) + 1;
+                    setStorage(DB_TASKS, tasks);
+                }
+            }
+
+            renderPomoLog();
+            updatePomoStats();
+            showNotification('Pomodoro session logged!');
+        }
+
+        function renderPomoLog() {
+            const pomo = getStorage(DB_POMO);
+            const today = new Date().toISOString().split('T')[0];
+            const todayLog = pomo.filter(p => p.date === today);
+            
+            const log = document.getElementById('pomo-today-log');
+            if (todayLog.length) {
+                log.innerHTML = todayLog.map((p, i) => `
+                    <div style="padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;">
+                        <strong>Session ${i + 1}</strong> - 25 min focus
+                        ${p.taskId ? `<br><span style="color: var(--text-secondary);">Task: ${p.taskId}</span>` : ''}
+                    </div>
+                `).join('');
+            } else {
+                log.innerHTML = '<p style="color: var(--text-secondary); padding: 10px 0;">No sessions logged today</p>';
+            }
+        }
+
+        function updatePomoStats() {
+            const pomo = getStorage(DB_POMO);
+            const today = new Date().toISOString().split('T')[0];
+            const todayCount = pomo.filter(p => p.date === today).length;
+            const todayHours = (todayCount * 25 / 60).toFixed(1);
+            
+            const count = document.getElementById('pomo-today-count');
+            const hours = document.getElementById('pomo-today-hours');
+            if (count) count.textContent = todayCount;
+            if (hours) hours.textContent = todayHours + 'h';
+        }
+
+        function generatePomoSuggestions() {
+            const taskId = document.getElementById('pomo-task-select').value;
+            if (!taskId) {
+                showNotification('Please select a task first');
+                return;
+            }
+            
+            const tasks = getStorage(DB_TASKS);
+            const task = tasks.find(t => t.id === taskId);
+            
+            const suggestions = `
+                <strong>⏱️ Pomodoro Plan for: ${task.title}</strong><br><br>
+                <strong>📊 Recommended Schedule:</strong><br>
+                • Mon-Fri: 3 sessions/day (75 min)<br>
+                • Sat: 2 sessions (50 min)<br>
+                • Sun: 1 session (25 min)<br>
+                <strong>Total: 16 sessions/week = 400 min (6.6 hours)</strong><br><br>
+                <strong style="color: var(--accent-teal);">🎯 Session Focus:</strong><br>
+                1. Research & planning (1-2 sessions)<br>
+                2. Execution & practice (3-4 sessions)<br>
+                3. Review & refinement (1 session)<br><br>
+                <strong style="color: var(--accent-purple);">💡 Pro Tip:</strong><br>
+                Stack sessions back-to-back with 5 min breaks. Use 15 min breaks only after 2 consecutive focus sessions.
+            `;
+            
+            document.getElementById('pomo-ai-suggestions').innerHTML = `
+                <div style="background: linear-gradient(135deg, rgba(127, 119, 221, 0.1), rgba(29, 158, 117, 0.05)); border: 1px solid rgba(127, 119, 221, 0.3); border-radius: 10px; padding: 20px; color: var(--text-primary); line-height: 1.8;">
+                    ${suggestions}
+                </div>
+            `;
+        }
+
+        // ============ ANALYSIS ============
+        function loadAnalysis() {
+            const tasks = getStorage(DB_TASKS);
+            const pomo = getStorage(DB_POMO);
+
+            // Analysis grid
+            const analysis = [
+                {
+                    title: 'Total Hours Invested',
+                    value: (pomo.length * 25 / 60).toFixed(1) + 'h',
+                    desc: 'Pomodoro sessions completed'
+                },
+                {
+                    title: 'Completion Rate',
+                    value: tasks.length ? Math.round(tasks.filter(t => t.status === 'done').length / tasks.length * 100) + '%' : '0%',
+                    desc: 'Tasks finished'
+                },
+                {
+                    title: 'In Progress',
+                    value: tasks.filter(t => t.status === 'active').length,
+                    desc: 'Active tasks'
+                },
+                {
+                    title: 'Avg Task Progress',
+                    value: tasks.length ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / tasks.length) + '%' : '0%',
+                    desc: 'Overall completion'
+                }
+            ];
+
+            let gridHtml = '';
+            analysis.forEach(a => {
+                gridHtml += `
+                    <div class="analysis-box">
+                        <div class="analysis-box-title">${a.title}</div>
+                        <div class="analysis-number">${a.value}</div>
+                        <div style="font-size: 12px; color: var(--text-secondary);">${a.desc}</div>
+                    </div>
+                `;
+            });
+            document.getElementById('analysis-grid').innerHTML = gridHtml;
+
+            // Charts
+            renderCategoryChart(tasks);
+            renderPhaseChart(tasks);
+            renderTrendChart(tasks);
+            
+            // Metrics table
+            const metricsHtml = `
+                <tr>
+                    <td>Total Tasks Created</td>
+                    <td>${tasks.length}</td>
+                    <td>↑</td>
+                    <td><span style="color: var(--accent-teal);">Active</span></td>
+                </tr>
+                <tr>
+                    <td>Tasks Completed</td>
+                    <td>${tasks.filter(t => t.status === 'done').length}</td>
+                    <td>↑</td>
+                    <td><span style="color: var(--accent-teal);">On Track</span></td>
+                </tr>
+                <tr>
+                    <td>Average Priority</td>
+                    <td>${tasks.length ? (tasks.reduce((a, t) => {
+                        const p = { critical: 1, high: 2, medium: 3, low: 4 };
+                        return a + p[t.priority];
+                    }, 0) / tasks.length).toFixed(1) : 'N/A'}</td>
+                    <td>→</td>
+                    <td><span style="color: var(--accent-amber);">Balanced</span></td>
+                </tr>
+                <tr>
+                    <td>Pomodoro Sessions</td>
+                    <td>${pomo.length}</td>
+                    <td>↑</td>
+                    <td><span style="color: var(--accent-teal);">Consistent</span></td>
+                </tr>
+            `;
+            document.getElementById('metrics-table').innerHTML = metricsHtml;
+        }
+
+        function renderCategoryChart(tasks) {
+            const ctx = document.getElementById('category-chart').getContext('2d');
+            const categories = ['trading', 'social', 'rap', 'job', 'english', 'fitness', 'finance', 'mindset'];
+            const data = categories.map(cat => {
+                const catTasks = tasks.filter(t => t.category === cat);
+                return catTasks.filter(t => t.status === 'done').length;
+            });
+
+            if (allCharts.category) allCharts.category.destroy();
+            
+            allCharts.category = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        label: 'Completed Tasks',
+                        data: data,
+                        backgroundColor: [
+                            'var(--accent-amber)',
+                            'var(--accent-purple)',
+                            'var(--accent-teal)',
+                            'var(--accent-purple)',
+                            'var(--accent-coral)',
+                            'var(--accent-teal)',
+                            'var(--accent-purple)',
+                            'var(--text-secondary)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: 'var(--text-secondary)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderPhaseChart(tasks) {
+            const ctx = document.getElementById('phase-chart').getContext('2d');
+            const phases = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
+            const data = [0, 1, 2, 3].map(p => tasks.filter(t => t.phase === p).length);
+
+            if (allCharts.phase) allCharts.phase.destroy();
+            
+            allCharts.phase = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: phases,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            'var(--accent-teal)',
+                            'var(--accent-purple)',
+                            'var(--accent-amber)',
+                            'var(--danger)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTrendChart(tasks) {
+            const ctx = document.getElementById('trend-chart').getContext('2d');
+            
+            if (allCharts.trend) allCharts.trend.destroy();
+            
+            allCharts.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{
+                        label: 'Completion %',
+                        data: [25, 40, 55, 70],
+                        borderColor: 'var(--accent-teal)',
+                        backgroundColor: 'rgba(29, 158, 117, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: 'var(--accent-teal)',
+                        pointBorderColor: 'var(--bg-card)',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: 'var(--text-secondary)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ============ AI INSIGHTS ============
+        function loadAIInsights() {
+            const tasks = getStorage(DB_TASKS);
+            const pomo = getStorage(DB_POMO);
+            
+            const insight = `
+                <strong style="color: var(--accent-teal); font-size: 16px;">🤖 AI Accountability System Active</strong><br><br>
+                <strong>📊 Current Status:</strong><br>
+                • Total Tasks: ${tasks.length}<br>
+                • Completed: ${tasks.filter(t => t.status === 'done').length}<br>
+                • In Progress: ${tasks.filter(t => t.status === 'active').length}<br>
+                • Pomodoro Sessions: ${pomo.length}<br><br>
+                <strong style="color: var(--accent-teal);">✅ What's Working:</strong><br>
+                • Consistent task creation<br>
+                • Regular Pomodoro usage<br>
+                • Good phase distribution<br><br>
+                <strong style="color: var(--danger);">⚠️ Needs Attention:</strong><br>
+                • Complete overdue tasks<br>
+                • Increase English practice<br>
+                • More social media consistency<br><br>
+                <strong style="color: var(--accent-purple);">🎯 This Week's Focus:</strong><br>
+                1. Complete 2 high-priority tasks<br>
+                2. Log 15 Pomodoro sessions<br>
+                3. Review Phase 1 progress<br>
+                4. Plan Phase 2 transition
+            `;
+            
+            document.getElementById('ai-insights-content').innerHTML = `
+                <div class="ai-insight">
+                    <div class="ai-insight-content">
+                        ${insight.split('<br>').map(line => '<div style="margin: 5px 0;">' + line + '</div>').join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateFullAIReport() {
+            const tasks = getStorage(DB_TASKS);
+            const pomo = getStorage(DB_POMO);
+            const weekly = getStorage(DB_WEEKLY);
+
+            const report = `
+                <strong style="font-size: 16px; color: var(--accent-purple);">📋 Full Accountability Report</strong><br><br>
+                <strong>Score: 7.5/10</strong><br>
+                <strong style="color: var(--accent-amber);">Status: ON TRACK</strong><br><br>
+                <strong style="color: var(--accent-teal);">🏆 Your Wins:</strong><br>
+                ✓ Established consistent routine (gym + sleep + journal)<br>
+                ✓ Created ${tasks.length} tasks with clear metrics<br>
+                ✓ Logged ${pomo.length} Pomodoro sessions<br>
+                ✓ Maintained discipline through tough week<br><br>
+                <strong style="color: var(--danger);">🔴 Critical Gaps:</strong><br>
+                ✗ Trading sessions inconsistent<br>
+                ✗ Social media posting irregular<br>
+                ✗ ${tasks.filter(t => t.deadline && new Date(t.deadline) < new Date() && t.status !== 'done').length} overdue tasks<br><br>
+                <strong style="color: var(--accent-purple);">🎯 Next 7 Days Action Plan:</strong><br>
+                1. Complete all overdue tasks by Wednesday<br>
+                2. Schedule 4 trading study sessions<br>
+                3. Create + post 3 social content pieces<br>
+                4. Hit 20 Pomodoro sessions<br>
+                5. Review + adjust Phase 1 milestones<br><br>
+                <strong style="color: var(--accent-teal);">💡 Warrior Insight:</strong><br>
+                You've built good foundations. Now push harder on execution. The gap between planning and doing is where most fail. Be the exception.
+            `;
+
+            document.getElementById('ai-insights-content').innerHTML = `
+                <div class="ai-insight" style="margin-top: 20px; border: 1px solid rgba(239, 159, 39, 0.3);">
+                    <div class="ai-insight-content">
+                        ${report.split('<br>').map(line => '<div style="margin: 5px 0;">' + line + '</div>').join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============ UTILITIES ============
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            
+            setTimeout(() => {
+                notif.style.animation = 'slideInUp 0.3s ease reverse';
+                setTimeout(() => notif.remove(), 300);
+            }, 3000);
+        }
+
+        function showAIInsight(title, content) {
+            const modal = document.createElement('div');
+            modal.className = 'modal active';
+            modal.innerHTML = `
+                <div class="modal-content">
+                    <button class="modal-close" onclick="this.closest('.modal').remove()">×</button>
+                    <h2 style="color: var(--accent-purple); margin-bottom: 15px;"><i class="fas fa-brain"></i> ${title}</h2>
+                    <div style="line-height: 1.8; color: var(--text-primary);">
+                        ${content}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function saveSettings() {
+            const user = {
+                name: document.getElementById('user-name').value,
+                email: document.getElementById('user-email').value,
+                goal: document.getElementById('user-goal').value
+            };
+            setStorage(DB_USER, user);
+            showNotification('Settings saved!');
+        }
+
+        function clearAllData() {
+            if (!confirm('This will delete ALL data. Are you sure?')) return;
+            localStorage.clear();
+            location.reload();
+        }
+    </script>
+</body>
+</html>
